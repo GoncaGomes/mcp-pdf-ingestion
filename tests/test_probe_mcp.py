@@ -9,6 +9,7 @@ import logging
 import os
 import subprocess
 import sys
+import sysconfig
 import tempfile
 import unittest
 from pathlib import Path
@@ -35,7 +36,7 @@ class ProbeTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix="probe with spaces ")
         self.addCleanup(temporary.cleanup)
-        self.root = Path(temporary.name)
+        self.root = Path(temporary.name).resolve()
         self.pdf = self.root / "source paper.pdf"
         with pymupdf.open() as doc:
             doc.new_page().insert_text((72, 72), "Synthetic antenna geometry")
@@ -94,7 +95,7 @@ class ProbeTests(unittest.TestCase):
         self.assertEqual(self.args("agent", "--agent-model", "chosen").max_turns, 8)
 
     def test_installed_executable_resolution(self):
-        self.assertEqual(Path(probe.executable()).parent, Path(sys.executable).parent)
+        self.assertEqual(Path(probe.executable()).parent, Path(sysconfig.get_path("scripts")))
         self.assertTrue(Path(probe.executable()).is_file())
 
     def test_cli_help_and_synthetic_catalog_subprocess(self):

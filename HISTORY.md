@@ -726,3 +726,32 @@ inspection. Owner acceptance is pending; stopped after the two assigned steps.
 No Git mutations, consumer edits, dependencies or inference.
 
 Suggested owner commit: `fix(assets): validate regions and conservatively associate composite figures`.
+
+### 2026-10-15 - MCP-11B CI portability review fix (review_pending)
+
+The supplied Windows CI log reported three probe-test assertion failures. Two
+compared canonical paths with 8.3 aliases; the third assumed the console command
+shares the interpreter directory in a non-venv Windows install. These assertions
+were already present at 90f2e61, before the subsequent formatter/prompt commits.
+tests/test_probe_mcp.py now resolves its temporary root and checks the console
+directory using sysconfig.get_path("scripts"), retaining executable existence.
+No assertions were removed. The requested repository-wide Ruff formatter added
+one blank line after the visual_inspection.py module docstring; no runtime behavior changed.
+PLAN records the authorized review-fix scope; TODO tracks this follow-up without
+changing the owner-maintained task statuses or accepting the prior visual review.
+
+New checks on the existing Windows CPython 3.14.3 virtual environment:
+- `.venv/Scripts/python.exe -m unittest discover -s tests -p "test_probe_mcp.py" -q`: exit 0, 21 passed.
+- `.venv/Scripts/python.exe tmp/ci-portability/verify_windows_portability.py`: exit 0; all 21 probe tests passed with a real Windows 8.3 temporary-root alias; the existing console-resolution test passed with a simulated non-venv Windows install layout. Helper/log are ignored local verification artifacts.
+- `uv run ruff format`: exit 0, 1 file reformatted, 40 unchanged; `uv run ruff format --check`: exit 0, 41 files formatted; `uv run ruff check`: exit 0, all checks passed. UV_NO_SYNC=1 reused the installed environment without synchronizing dependencies.
+- `.venv/Scripts/basedpyright.exe`: exit 0, 0 errors/warnings/notes; `.venv/Scripts/vulture.exe`: exit 0.
+- `.venv/Scripts/python.exe -m unittest discover -s tests -p "test_*.py" -q`: exit 0, 156 run, 151 passed, 5 opt-in REVIEWER_WORKSPACE corpus skips. Expected negative-tool diagnostics were emitted; no test failures.
+- `git diff --check`: exit 0; Git emitted LF/CRLF notices for the edited documentation.
+
+Windows portability log: tmp/ci-portability/windows-portability.log; full unittest
+log: tmp/ci-portability/full-unittest.log. Linux/Python 3.12 and actual CI execution
+remain unverified. No live endpoint requests, dependency changes, consumer edits or Git mutations.
+The single review-fix block is implemented and `review_pending`; owner acceptance
+and the CI rerun remain next. Existing task statuses and deferred live validation remain unchanged.
+
+Suggested owner commit: `fix(tests): make probe checks portable on Windows`.

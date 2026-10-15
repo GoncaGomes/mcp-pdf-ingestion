@@ -1,13 +1,14 @@
 # MCP PDF ingestion task status
 
-Updated: 2026-10-05. Scope: this repository only.
+Updated: 2026-10-15. Scope: this repository only.
 Read `AGENTS.md` and the selected task in `PLAN.md` before editing.
 
 ## Current work
 
 - MCP-01: `done`, consistent with the existing owner-maintained task table.
 - MCP-02: `done`.
-- Assigned block: visual evidence acquisition review (authorized 2026-10-05), two sequential steps; no live requests.
+- Assigned block: MCP-11B CI portability review fix (authorized 2026-10-15); no live requests.
+- MCP-11B CI portability review fix: `review_pending`; implemented, local checks passed; owner acceptance pending.
 - Visual evidence review: `review_pending`; steps 1 and 2 `implemented`; owner acceptance pending.
 - MCP-03, MCP-04 and MCP-05: `done`; implementation and batch validation complete.
 - MCP-06 and MCP-07: `done`; implementation and batch validation complete.
@@ -17,8 +18,8 @@ Read `AGENTS.md` and the selected task in `PLAN.md` before editing.
 - MCP-11B: `done`; implementation checks passed, real execution/manual review pending.
 
 Statuses: `pending`, `in_progress`, `review_pending`, `done`, `blocked`.
-Only explicit owner acceptance permits `done`. The current visual evidence review
-runs focused assets/indexes/server/crop checks and the repository checks at its final boundary.
+Only explicit owner acceptance permits `done`. The current CI portability review fix
+runs focused probe/Windows portability checks and the repository checks at its final boundary.
 
 ## Thread and commit tracking
 
@@ -79,15 +80,15 @@ means its specified checks passed; it does not mean owner acceptance of the task
 
 ## Resume note
 
-- Visual evidence review: `review_pending`; both authorized steps implemented (2026-10-05), no owner acceptance.
-- Inspected clean main at 90f2e6112d6cee921b4d11e1399a27bcfb1a7143; no Git mutations.
-- Changed assets/crops/indexes/server/store.py; tests/test_assets.py, test_indexes.py, test_server.py; README/PLAN/HISTORY/TODO.
-- Valid candidates/availability share geometry checks; prose flow, bounded grouping and source-page uncertainty retained.
-- EXTRACTOR_VERSION 32 -> 34 rebuilds SQLite; existing PNG bounds metadata rejects incompatible crops.
-- Step 1 focused unittest: assets 7 run/1 skip, crops 12 passed, server 25 passed; exact commands in HISTORY.
-- Step 2 focused unittest: assets 12 run/1 skip, indexes 11 run/1 skip, server 26 passed, crops 12 passed.
-- Final .venv/Scripts/python.exe -m unittest discover -s tests -p "test_*.py" -q: 156 run, 151 passed, 5 corpus skips.
-- Ruff, Basedpyright, Vulture, changed-file formatting and git diff --check passed; logs under tmp/visual-evidence-review/.
-- Reviewed 17 source pages from six read-only PDFs; 74 figure entries, 55 usable regions; availability is not complete coverage.
-- Remaining: missing vector/photo regions, incomplete labels/panels, inherited caption boundaries; explicit page:N requests required.
-- Stop here for owner review; no live calls, dependency/consumer/review-run edits; Windows 3.14.3 tested, Python 3.12/Linux unverified.
+- MCP-11B CI portability review fix: `review_pending` (2026-10-15); authorized block implemented, owner acceptance pending.
+- Started from clean main at 145808d; no Git mutations; prior visual review remains `review_pending`.
+- CI log: three test failures from Windows 8.3 path spelling and non-venv console location assumptions.
+- tests/test_probe_mcp.py: setUp resolves the temporary root; executable test uses sysconfig's scripts directory.
+- PLAN/HISTORY/TODO record scope/results; executable existence, paths with spaces and diagnostic checks retained.
+- Focused .venv/Scripts/python.exe -m unittest discover -s tests -p "test_probe_mcp.py" -q: exit 0, 21 passed.
+- Windows portability: .venv/Scripts/python.exe tmp/ci-portability/verify_windows_portability.py: exit 0, 21 real-8.3-alias tests + 1 simulated install-layout test passed.
+- Full .venv/Scripts/python.exe -m unittest discover -s tests -p "test_*.py" -q: exit 0, 156 run, 151 passed, 5 corpus skips.
+- uv run ruff format: exit 0 (one visual_inspection.py blank line); uv run ruff format --check: exit 0, 41 files; uv run ruff check: exit 0.
+- .venv/Scripts/basedpyright.exe: exit 0, 0/0/0; .venv/Scripts/vulture.exe and git diff --check: exit 0.
+- Existing Windows .venv CPython 3.14.3 reused; UV_NO_SYNC=1, no dependencies/Git/consumer changes or live calls; logs in tmp/ci-portability/.
+- Stop for owner review and CI rerun; Windows CI Python 3.12/Linux remain unverified; prior visual review limitations remain in HISTORY.

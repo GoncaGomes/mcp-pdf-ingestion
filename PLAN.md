@@ -655,6 +655,16 @@ with uncertainties; no automatic retries/fallback, complete reconstruction or tu
 Run focused crop/probe tests, then all repository checks once; keep 11B.3 pending a
 successful live rerun and manual review. No Git mutations or dependency upgrades.
 
+**CI portability review fix (authorized 2026-10-15):** normalize the probe test's
+temporary root with `Path.resolve()` so Windows 8.3 aliases and canonical paths agree.
+Check the installed console directory against `sysconfig.get_path("scripts")`,
+retaining the executable-exists assertion. Production behavior and CI coverage stay unchanged.
+Run focused probe tests, verify a real Windows short-path temporary root and a simulated
+non-venv Windows install layout, then run the repository checks once. Include
+`uv run ruff format` and `uv run ruff check`; reuse the existing environment without
+dependency synchronization or upgrades. No live requests or Git mutations.
+Suggested owner commit for this review fix: `fix(tests): make probe checks portable on Windows`.
+
 **Verify:** real image/question reaches the VLM; reply/usage/failures are inspectable.
 The small SDK probe belongs here and establishes standalone operational acceptance.
 Later antenna-project integration is separate. Record owner-supplied execution as

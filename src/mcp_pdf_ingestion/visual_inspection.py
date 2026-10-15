@@ -1,4 +1,5 @@
 """One explicit image question, one completion, and one atomic diagnostic record."""
+
 # ruff: noqa: E501
 from __future__ import annotations
 
