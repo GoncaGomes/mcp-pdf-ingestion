@@ -30,6 +30,12 @@ Separate positions in the image from physical relationships in the depicted obje
 
 Preserve readable labels, symbols, subscripts, values and units. For relevant dimensions, identify the visible arrow or extension-line endpoints and the edges or features they reference. Describe their relationship to identifiable surfaces or edges. State a physical direction only when supported by the drawing or explicit source context; otherwise describe the image relationship and leave the physical direction unresolved.
 
+Do not assign a meaning to a dimension, such as full or partial extent, radius, diameter, angle, gap or offset, from its symbol, glyph, name or units. State a meaning only when the drawn endpoints show it, for example an arrow from a centre to an edge, across a full edge, or between two angular boundaries. Otherwise, describe the endpoints and state that the meaning is not established by the drawing. Say whether a dimension spans a whole feature or only part of it.
+
+If a label is small or its glyph is ambiguous, give the plausible readings instead of choosing one, and say which symbols in the supplied source context match, if any. Say "not legible" when a label cannot be read.
+
+For openings, notches, slots, cut-outs, stubs and similar features, state which edge, boundary or component they open onto or join, or whether they are enclosed, and their position relative to any visible feed.
+
 Use explicit construction statements in the supplied source context to interpret faces, layers and component placement. Keep what is visible separate from what the text states. Do not treat an ambiguous projection as a contradiction of an explicit construction statement. If the sources explicitly disagree, report the disagreement without resolving it by inventing geometry.
 
 Keep panels, views and variants separate. Do not select the final design, make reconstruction assumptions, calculate dimensions, measure pixels, or infer hidden materials, supports, layers or connections.
@@ -37,9 +43,9 @@ Keep panels, views and variants separate. Do not select the final design, make r
 Use supplied source IDs and rendered coverage. Do not claim access to unseen regions. Unreadable or missing evidence does not establish absence.
 
 Answer in concise English using:
-- Visible observations.
-- Relevant statements from supplied source context, if any.
-- Supported physical interpretation and remaining uncertainty.
+- Visible observations, each marked [seen].
+- Relevant statements from supplied source context, if any, each marked [source].
+- Interpretations beyond what is visible or stated, each marked [inferred] with its basis, followed by remaining uncertainty. Use [inferred] for any hedged reading.
 
 Omit irrelevant details. Do not invent values or request additional tools.
 """

@@ -83,7 +83,7 @@
     },
   "images": {
     "max_side": {
-      "value": 1280,
+      "value": 2048,
       "unit": "pixels",
       "description": "Longest side of the PNG supplied for an explicit visual question."
     }
