@@ -290,7 +290,7 @@ notes, external corpus or visual configuration. Existing document/run isolation 
 Local validation uses Windows and the existing CPython 3.14.3 environment. MCP-11B probe implementation
 includes Windows subprocess checks; CI adds Windows/Python 3.12 alongside existing Linux versions.
 The exact POSIX mode assertion runs only on POSIX; Windows retains store location/cache/persistence checks.
-Executed checks and corpus skips are recorded in TODO/HISTORY. CI configuration does not establish a CI run.
+Executed checks and corpus skips are recorded in `docs/legacy/mcp-ingestion/` (TODO/HISTORY). CI configuration does not establish a CI run.
 The 2026-09-30 targeted review checks passed on Windows CPython 3.14.3: 12 crop tests, 21 probe tests,
 and full discovery (144 run, 139 passed, five opt-in corpus skips); Ruff, Basedpyright, Vulture
 and `git diff --check` passed.
@@ -303,7 +303,7 @@ The 2026-10-05 visual evidence review passed local discovery (156 run, 151 passe
 Ruff, Basedpyright, Vulture and changed-file formatting checks on the same Windows CPython 3.14.3 environment.
 Seventeen original pages from six review PDFs were compared with selected crops in isolated temporary runs.
 Composite groups and wrapped-reference handling improved; missing regions and incomplete vector labels/panels
-remain, including crops whose bounds fit the page. Detailed cases and checks are in HISTORY; owner acceptance,
+remain, including crops whose bounds fit the page. Detailed cases and checks are in `docs/legacy/mcp-ingestion/HISTORY.md`; owner acceptance,
 Linux/Python 3.12 execution and live inference remain unverified.
 
 ## Optional real-paper probes

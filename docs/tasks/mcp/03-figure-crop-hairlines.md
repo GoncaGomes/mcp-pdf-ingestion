@@ -7,7 +7,7 @@
 **Related:** [MCP 02](02-image-resolution.md) (page resolution, the fallback
 this avoids), [agent 01](../agent/01-dimension-meaning-rules.md) (the agent
 prefers crops for small labels)
-**Status:** Open, decision pending (option a or b)
+**Status:** Open. Owner decision 2026-12-02: option (b).
 
 ## Problem
 
@@ -53,7 +53,7 @@ Options:
 
 Recommendation: **(b)**. It fixes the cause and leaves the caption distance
 unchanged. It is a detection change in the server, so it follows that
-repository's process: a block in its PLAN/TODO, its tests, and owner review.
+repository's process: this task note, its tests, and owner review.
 
 ## Acceptance criteria
 
