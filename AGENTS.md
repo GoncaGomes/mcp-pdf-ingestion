@@ -3,10 +3,12 @@
 ## Scope and authority
 
 Work only in `mcp-pdf-ingestion`. Follow owner instructions, this file and the
-assigned PLAN block. Do not edit the consumer repository or personal agent setup.
-Code describes implementation; PLAN describes targets; TODO tracks progress;
-HISTORY records results. Legacy reviewer instructions are not active requirements.
-Report material conflicts and preserve the agreed acceptance criteria.
+assigned task note in `docs/tasks/mcp/`. Do not edit the consumer repository or
+personal agent setup. Code describes implementation; each task note holds its
+problem, evidence, proposed change, acceptance criteria, verification and status.
+`docs/legacy/` (including the former PLAN/TODO/HISTORY in `docs/legacy/mcp-ingestion/`)
+is archived: read it only for prior decisions and do not edit it. Report material
+conflicts and preserve the agreed acceptance criteria.
 
 ## Project context
 
@@ -16,7 +18,7 @@ service for antenna architecture extraction. The target tools are
 and `get_asset`. The external Architecture Agent chooses calls and writes the
 report; this repository does not select an antenna or validate scientific claims.
 Text access is deterministic. Only an explicit asset question invokes the visual
-helper introduced in MCP-09A/B. PLAN distinguishes targets from available behavior.
+helper. Task notes distinguish proposed changes from available behavior.
 
 ## Code map
 
@@ -42,14 +44,15 @@ removing reviewer-only features.
 
 ## One assigned block per session
 
-1. Read this file, TODO's active block/resume note, and only the PLAN contract
-   sections named by the assigned block. Consult HISTORY only for relevant prior
-   decisions or failures. The repository documents must suffice without the chat.
+1. Read this file and the assigned task note. Consult `docs/legacy/` only for
+   relevant prior decisions or failures. The repository documents must suffice
+   without the chat.
 2. Inspect `git status --short --branch` and the relevant diff. Preserve unrelated
    work. Locate named symbols with `rg` before reading their implementation.
 3. Briefly state the change and checks, then implement the assigned block. Routine
    implementation and documentation updates are authorized; no approval per edit.
-4. Run the block's focused checks and update TODO's checkpoint. Stop at the block
+4. Run the block's focused checks and update the task note's status, checks and
+   results. Stop at the block
    boundary; do not automatically start another block or task.
 
 An explicitly assigned multi-task batch may proceed sequentially through its
@@ -79,7 +82,7 @@ architecture change. Do not weaken acceptance criteria to obtain passing tests.
   remaining hypothesis and the next discriminating check. Continue with new evidence;
   otherwise report the blocker. Do not expand scope to escape the problem.
 - Checkpoint after meaningful progress and before handoff or reported context
-  pressure. Do not invent token counts. Resume from TODO and the actual diff;
+  pressure. Do not invent token counts. Resume from the task note and the actual diff;
   compaction summaries do not replace repository state or owner acceptance.
 
 ## Git ownership
@@ -103,7 +106,7 @@ allowed. Leave local file edits for the owner. Do not install Git hooks.
   materials, geometry or scientific absence from a missing extraction/search match.
 - Preserve attribution, useful tests and existing fingerprint logic. No new hashing
   subsystem; no heuristic changes without a reproducible fixture.
-- English code/docs; European Portuguese handoffs. Never expose credentials. Real
+- English code/docs. Never expose credentials. Real
   endpoint probes require specific owner authorization; normal tests use synthetic
   PDFs, temporary directories and fake clients.
 
@@ -141,22 +144,3 @@ Editable installation supplies the source package; do not assume Bash or Unix-on
 venv paths on Windows. Record skipped corpus tests, unavailable commands and
 pre-existing failures separately. Do not disable checks to claim success. Broaden
 testing only for a concrete remaining risk; do not run remote checks implicitly.
-
-## Documentation and handoff
-
-- TODO: track parent status and block progress. Keep one checkpoint of roughly
-  8-12 lines: task/block, completed work, changed functions/files, exact checks and
-  outcomes, remaining issue, next step. Replace stale resume text; do not append
-  a transcript. Only owner acceptance permits the parent task to become `done`.
-- HISTORY: append one concise factual entry per task, with block-labelled checks
-  when necessary. Update its active entry; retain prior results and distinguish
-  newly run checks. Do not invent commits, benchmarks, approvals or endpoint results.
-- PLAN: preserve the contract and task IDs. Update only necessary implementation
-  notes or owner-approved decisions. Block scope belongs here, not only in prompts.
-- README: document behavior/configuration when it becomes available. Keep future
-  features distinct. Maintain this file's code map when modules or paths change.
-
-A handoff states observable changes, checks/results, limitations and next step.
-Keep it short (normally under 200 words, longer only for an actionable failure).
-An intermediate block reports a checkpoint, not a completed task. A final task
-handoff includes PLAN's suggested owner commit message. Never execute it.

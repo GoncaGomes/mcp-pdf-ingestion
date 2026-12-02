@@ -44,6 +44,7 @@ FIGURE_MIN_WIDTH = VALUES["figure_min_width"]
 RULE_MAX_THICKNESS = VALUES["rule_max_thickness"]
 RULE_MIN_LENGTH = VALUES["rule_min_length"]
 RULE_ALIGNMENT = VALUES["rule_alignment"]
+FIGURE_PART_GAP = VALUES["figure_part_gap"]
 
 
 @dataclass(frozen=True)

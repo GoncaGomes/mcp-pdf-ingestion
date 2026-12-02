@@ -65,6 +65,11 @@
       "unit": "em",
       "description": "Smallest vector-drawing cluster accepted as a figure (width)."
     },
+    "figure_part_gap": {
+      "value": 2.0,
+      "unit": "line heights",
+      "description": "Largest distance across which a part drawn in hairlines (a side view, a layer stack, dimension lines) or a smaller-type label joins a vector-drawing cluster."
+    },
     "rule_max_thickness": {
       "value": 0.15,
       "unit": "em",
@@ -83,7 +88,7 @@
     },
   "images": {
     "max_side": {
-      "value": 1280,
+      "value": 2048,
       "unit": "pixels",
       "description": "Longest side of the PNG supplied for an explicit visual question."
     }

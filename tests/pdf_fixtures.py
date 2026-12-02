@@ -749,3 +749,45 @@ class IsolatedTestCase(unittest.TestCase):
         )
         env.start()
         self.addCleanup(env.stop)
+
+
+HAIRLINE_TOP_VIEW = (150.0, 120.0, 400.0, 230.0)
+HAIRLINE_SIDE_VIEW = (150.0, 262.0, 400.0, 270.0)
+HAIRLINE_FIGURE_2 = (150.0, 400.0, 400.0, 480.0)
+HAIRLINE_TABLE = (150.0, 490.0, 400.0, 532.0)
+
+
+def build_hairline_figures(path: Path) -> Path:
+    """Two vector figures of the kind antenna papers draw. Figure 1: a filled top view with a side view drawn only in
+    hairlines below it, joined by smaller-type dimension labels, and its caption below the side view. Figure 2: a
+    filled drawing with its caption above it and a table ruled with hairlines directly below it, captioned below."""
+    with fitz.open() as doc:
+        page = doc.new_page(width=595, height=842)
+        for y in (60, 74, 88, 760, 774, 788):
+            page.insert_text((70, y), filler(int(y), 1), fontsize=10, fontname="tiro")
+        x0, y0, x1, y1 = HAIRLINE_TOP_VIEW
+        page.draw_rect(fitz.Rect(x0, y0, x1, y1), color=(0, 0, 0), fill=(0.3, 0.3, 0.3))
+        page.draw_rect(fitz.Rect(240, 150, 310, 230), color=(0, 0, 0), fill=(0.1, 0.1, 0.1))
+        page.insert_text((190, 242), "Wg", fontsize=8, fontname="tiit")
+        page.insert_text((270, 242), "Wf", fontsize=8, fontname="tiit")
+        x0, y0, x1, y1 = HAIRLINE_SIDE_VIEW
+        for y in (y0, y1):
+            page.draw_line((x0, y), (x1, y), width=0.3)
+        for x in (x0, x1):
+            page.draw_line((x, y0), (x, y1), width=0.3)
+        page.draw_line((x1 + 4, y0), (x1 + 4, y1), width=0.3)
+        page.insert_text((x1 + 8, y1 - 1), "h", fontsize=6, fontname="tiit")
+        page.insert_text((150, 296), "Fig. 1. Top and side views of the synthetic layered structure.", fontsize=8)
+        page.insert_text((150, 390), "Fig. 2. Synthetic drawing captioned above its region.", fontsize=8)
+        x0, y0, x1, y1 = HAIRLINE_FIGURE_2
+        page.draw_rect(fitz.Rect(x0, y0, x1, y1), color=(0, 0, 0), fill=(0.6, 0.7, 0.6))
+        x0, y0, x1, y1 = HAIRLINE_TABLE
+        for y in (y0, y0 + 14, y1):
+            page.draw_line((x0, y), (x1, y), width=0.3)
+        for row, (left, right) in enumerate((("Layer", "Thickness"), ("Substrate", "1.6 mm"), ("Patch", "35 um"))):
+            baseline = y0 + 10 + 14 * row
+            page.insert_text((x0 + 4, baseline), left, fontsize=8, fontname="tiro")
+            page.insert_text((x0 + 130, baseline), right, fontsize=8, fontname="tiro")
+        page.insert_text((150, 548), "TABLE I. Synthetic layer thicknesses ruled with hairlines.", fontsize=8)
+        doc.save(path)
+    return path
