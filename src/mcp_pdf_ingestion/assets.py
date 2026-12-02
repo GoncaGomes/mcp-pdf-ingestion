@@ -41,6 +41,7 @@ from mcp_pdf_ingestion.heuristics import (
     CAPTION_REGION,
     FIGURE_MIN_HEIGHT,
     FIGURE_MIN_WIDTH,
+    FIGURE_PART_GAP,
     INDENT,
     RULE_ALIGNMENT,
     RULE_MAX_THICKNESS,
@@ -130,6 +131,7 @@ class _Geometry:
     tables: list[Rect] = field(default_factory=list)
     joined: list[Rect] = field(default_factory=list)  # rule pieces of one row joined, top to bottom
     ruled: list[Rect] = field(default_factory=list)  # table regions bounded by aligned horizontal rules
+    table_areas: list[Rect] = field(default_factory=list)  # aligned rules bounding text
 
 
 def _rect(values: Any) -> Rect:
@@ -206,6 +208,7 @@ def _geometry(
             if rect is not None and not beyond_text(rect):
                 geometry.images.append(rect)
     pieces: list[Rect] = []
+    hairlines: list[Rect] = []  # thin primitives that are not rules: vertical hairlines, short strokes, dots
     for drawing in pdf_page.get_drawings():
         # Zero-height/width drawing primitives can be table rules, but inverted or
         # non-finite primitives must not contaminate clusters into usable regions.
@@ -226,34 +229,119 @@ def _geometry(
             geometry.rules.append(rect)
         elif height > RULE_MAX_THICKNESS * em and width > RULE_MAX_THICKNESS * em:
             pieces.append(rect)
+        else:
+            hairlines.append(rect)
     if with_tables:
         geometry.tables = [
             rect for table in pdf_page.find_tables().tables if (rect := candidate(table.bbox)) is not None
         ]
-    geometry.shapes = [
+    geometry.rules.sort()
+    joined = sorted(_join_rules(geometry.rules, RULE_MAX_THICKNESS * em, RULE_ALIGNMENT * em), key=lambda rule: rule[1])
+    ruled = _ruled_regions(joined, page, metrics)
+    clusters = _cluster(pieces, SAME_ROW * line_height)
+    shapes = [
         cluster
-        for cluster in _cluster(pieces, SAME_ROW * line_height)
+        for cluster in clusters
         if cluster[3] - cluster[1] >= FIGURE_MIN_HEIGHT * line_height
         and cluster[2] - cluster[0] >= FIGURE_MIN_WIDTH * em
         and candidate(cluster) is not None
     ]
+    lines = [line for line in page.body_lines() if 0 <= line.y0 and line.y1 <= page.height]
+    # aligned rules bounding text; PyMuPDF's table finder also reports figures drawn as grids, so it is not used here
+    geometry.table_areas = tables = [
+        r for r in ruled if any(_centre_inside((ln.x0, ln.y0, ln.x1, ln.y1), r) for ln in lines)
+    ]
+    # dimension lines drawn with filled arrowheads: drawings too small to be a figure and no thicker than half a line
+    strokes = [c for c in clusters if c not in shapes and min(c[2] - c[0], c[3] - c[1]) <= SAME_ROW * line_height]
+    parts = [
+        p
+        for p in [*geometry.rules, *hairlines, *strokes]
+        if 0 <= p[0] and 0 <= p[1] and p[2] <= page.width and p[3] <= page.height
+    ]
+    geometry.shapes = []
+    for shape in shapes:
+        on_page = 0 <= shape[0] and 0 <= shape[1] and shape[2] <= page.width and shape[3] <= page.height
+        grown = _with_parts(shape, parts, lines, tables, metrics) if on_page else shape
+        geometry.shapes.append(grown if candidate(grown) is not None else shape)
     geometry.images = sorted(set(geometry.images))
-    geometry.rules.sort()
     if with_tables:
-        em = metrics.body_size
-        geometry.joined = sorted(
-            _join_rules(geometry.rules, RULE_MAX_THICKNESS * em, RULE_ALIGNMENT * em), key=lambda rule: rule[1]
-        )
-        geometry.ruled = [
-            rect for rect in _ruled_regions(geometry.joined, page, metrics) if candidate(rect) is not None
-        ]
+        geometry.joined = joined
+        geometry.ruled = [rect for rect in ruled if candidate(rect) is not None]
     return geometry
 
 
-def _with_labels(region: Rect, page: Page, metrics: Metrics, captions: list[Line]) -> Rect:
+def _with_parts(shape: Rect, parts: list[Rect], lines: list[Line], tables: list[Rect], metrics: Metrics) -> Rect:
+    """A drawing cluster extended by the parts of its figure drawn too thin to join it (a side view, a layer stack
+    or dimension lines drawn in hairlines), so that the caption is matched against the whole drawing.
+
+    A part is a rule, another hairline (a vertical hairline, a short stroke) or a dimension line with arrowheads, on
+    the page, within the cluster's width and outside any table (aligned rules bounding text). It joins when it lies
+    within ``figure_part_gap`` line heights of the cluster, of a joined part or of a label in smaller type within the
+    cluster's width (dimension labels bridge the space between views). Captions and body-size or prose text between
+    the two stop it. Labels in smaller type next to a joined part are kept with it; a cluster that gains no part is
+    returned unchanged."""
+    reach = FIGURE_PART_GAP * metrics.line_height
+    align = RULE_ALIGNMENT * metrics.body_size
+
+    def in_table(rect: Rect) -> bool:
+        return any(_centre_inside(rect, table) for table in tables)
+
+    barriers: list[Rect] = []
+    labels: list[Rect] = []
+    for line in lines:
+        box = (line.x0, line.y0, line.x1, line.y1)
+        if CAPTION_RE.match(line.text) or len(PROSE_WORD_RE.findall(line.text)) >= 3 or not metrics.smaller(line.size):
+            barriers.append(box)
+        elif not in_table(box):
+            labels.append(box)
+    candidates = [
+        p
+        for p in parts
+        if shape[0] - align <= p[0] and p[2] <= shape[2] + align and not in_table(p) and not _centre_inside(p, shape)
+    ]
+    bridges = [b for b in labels if shape[0] <= (b[0] + b[2]) / 2 <= shape[2] and not _centre_inside(b, shape)]
+
+    def blocked(a: Rect, b: Rect) -> bool:
+        # a caption or prose line set across the space between the two, even when it is wider than both
+        envelope = _union(a, b)
+        return any(
+            t[0] < envelope[2]
+            and envelope[0] < t[2]
+            and envelope[1] <= (t[1] + t[3]) / 2 <= envelope[3]
+            and not _centre_inside(t, a)
+            and not _centre_inside(t, b)
+            for t in barriers
+        )
+
+    members, joined = [shape], []
+    pending = [(rect, True) for rect in candidates] + [(rect, False) for rect in bridges]
+    changed = True
+    while changed:
+        changed = False
+        for rect, is_part in list(pending):
+            if any(_near(m, rect, reach) and not blocked(m, rect) for m in members):
+                members.append(rect)
+                pending.remove((rect, is_part))
+                if is_part:
+                    joined.append(rect)
+                changed = True
+    if not joined:
+        return shape
+    region = shape
+    for rect in joined:
+        region = _union(region, rect)
+    for label in labels:
+        if any(_near(rect, label, metrics.line_height) and not blocked(rect, label) for rect in joined):
+            region = _union(region, label)
+    return region
+
+
+def _with_labels(
+    region: Rect, page: Page, metrics: Metrics, captions: list[Line], tables: list[Rect] | None = None
+) -> Rect:
     """A drawing extended by the lines in smaller type next to it (axis labels, legends, sub-captions): each added line
-    lies on the page, within a line height of the region and inside its width, and no caption label lies between
-    it and the region (the region never grows into a caption)."""
+    lies on the page, within a line height of the region and inside its width, outside any table, and no caption
+    label lies between it and the region (the region never grows into a caption or a table's rows)."""
     labels = [
         line
         for line in page.body_lines()
@@ -261,6 +349,7 @@ def _with_labels(region: Rect, page: Page, metrics: Metrics, captions: list[Line
         and 0 <= line.y0
         and line.y1 <= page.height
         and line not in captions
+        and not any(_centre_inside((line.x0, line.y0, line.x1, line.y1), table) for table in tables or [])
     ]
     grown = region
     changed = True
@@ -820,6 +909,7 @@ def _figure_region(
     captions: list[Rect],
     text: list[Rect],
     labels: list[Line],
+    tables: list[Rect] | None = None,
 ) -> tuple[str, str, Rect] | None:
     """Grow a caption's nearest candidate through aligned regions, bounded by text and other captions.
 
@@ -907,7 +997,7 @@ def _figure_region(
         for o in options
         if crops.valid_bounds(o[2])
     )
-    grown = _with_labels(region, page, metrics, labels)
+    grown = _with_labels(region, page, metrics, labels, tables)
     if not blocked(region, grown):
         region = grown
     return ("caption+group" if len(members) > 1 else choice[0], "low" if unresolved or competing else "medium", region)
@@ -1109,6 +1199,7 @@ def build_assets(
                 [caption_rects[key] for key, lines in caption_spans.items() if lines[0].page == first.page],
                 text_barriers.get(first.page, []),
                 caption_lines(first.page),
+                found.table_areas,
             )
         else:
             options = [("caption+table", "high", r) for r in found.tables]

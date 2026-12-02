@@ -3,6 +3,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import pdf_fixtures
 import pymupdf as fitz
 from pdf_fixtures import IsolatedTestCase, PaperBuilder, build_fixture, filler
 
@@ -86,6 +87,8 @@ class TestAssets(IsolatedTestCase):
                 mock.patch.object(fitz.Page, "get_drawings", return_value=[{"rect": r} for r in [*invalid, valid]]),
                 mock.patch.object(fitz.Page, "find_tables", return_value=tables),
                 mock.patch.object(assets, "_ruled_regions", return_value=[*invalid, outside, valid]),
+                # validity filtering only: the zero-width stroke below `valid` would otherwise join it as a hairline
+                mock.patch.object(assets, "FIGURE_PART_GAP", 0),
             ):
                 found = assets._geometry(pdf_page, Page(1, 300, 400, "", "text", 2, 0), True, metrics, (0, 400))
         self.assertEqual(found.images, sorted([partial, valid]))
@@ -204,6 +207,28 @@ class TestAssets(IsolatedTestCase):
                 self.assertEqual(item["page"], 1)
                 self.assertTrue(item["caption"].startswith("Fig. 9."))
                 self.assertEqual(item["x0"] is not None, expected_region)
+
+    def test_hairline_parts_join_their_figure_and_ruled_tables_stay_apart(self):
+        store = PaperStore.open(pdf_fixtures.build_hairline_figures(self.tmp_path / "hairlines.pdf"))
+        first = exact_asset(store, "figure:1")
+        assert first is not None
+        self.assertEqual((first["method"], first["confidence"]), ("caption+drawing", "medium"))
+        region = tuple(first[k] for k in ("x0", "y0", "x1", "y1"))
+        for part in (pdf_fixtures.HAIRLINE_TOP_VIEW, pdf_fixtures.HAIRLINE_SIDE_VIEW):
+            self.assertLessEqual(region[:2], part[:2])
+            self.assertGreaterEqual(region[2:], part[2:])
+        self.assertGreater(region[2], pdf_fixtures.HAIRLINE_SIDE_VIEW[2] + 8)  # the 'h' label beside the side view
+        self.assertLess(region[3], 288)  # the caption stays outside
+        for label in ("Wg", "Wf", "h"):
+            self.assertIn(label, first["content"])
+        self.assertNotIn("Top and side views", first["content"])
+        second = exact_asset(store, "figure:2")
+        table = exact_asset(store, "table:I")
+        assert second is not None and table is not None
+        self.assertEqual(tuple(second[k] for k in ("x0", "y0", "x1", "y1")), pdf_fixtures.HAIRLINE_FIGURE_2)
+        self.assertNotIn("Substrate", second["content"])
+        self.assertEqual(table["method"], "caption+rules")
+        self.assertEqual(tuple(table[k] for k in ("x0", "y0", "x1", "y1")), pdf_fixtures.HAIRLINE_TABLE)
 
     def test_ieee_fixture_assets(self):
         store = PaperStore.open(build_fixture("ieee_single", self.tmp_path))
